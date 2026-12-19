@@ -1,4 +1,4 @@
-name: Build Infinite Express APK
+name: Infinite Express APK v2
 
 on:
   workflow_dispatch:
@@ -11,51 +11,73 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Download game
         uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 21
+          java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Check Android SDK
+        run: |
+          echo "Android SDK: $ANDROID_HOME"
+          test -d "$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms"
+
+      - name: Install game engine
+        run: |
+          mkdir -p game/www
+          cd game
+
+          npm init -y
+
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 three@0.169.0
 
       - name: Prepare game
         run: |
-          mkdir game
           cd game
-          npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 three@0.169.0
 
-          mkdir -p www
           cp ../index.html www/index.html
+
           cp node_modules/three/build/*.js www/
 
           sed -i 's|https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js|./three.module.js|g' www/index.html
 
-          npx cap init "Бесконечный экспресс" com.game.infiniteexpress --web-dir www
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.game.infiniteexpress",
+            "appName": "Бесконечный экспресс",
+            "webDir": "www",
+            "android": {
+              "backgroundColor": "#101827"
+            }
+          }
+          EOF
 
           npx cap add android
           npx cap sync android
 
-      - name: Landscape mode
+      - name: Configure Android
         run: |
+          cd game/android
+
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+
           python3 - <<'PY'
           from pathlib import Path
           import re
 
-          p = Path("game/android/app/src/main/AndroidManifest.xml")
+          p = Path("app/src/main/AndroidManifest.xml")
           text = p.read_text()
 
           text = re.sub(
@@ -68,19 +90,20 @@ jobs:
           p.write_text(text)
           PY
 
-      - name: Build Android APK
+      - name: Build APK
         run: |
           cd game/android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Prepare APK
+      - name: Prepare download
         run: |
           cp game/android/app/build/outputs/apk/debug/app-debug.apk InfiniteExpress.apk
 
-      - name: Save APK
+      - name: Save game APK
         uses: actions/upload-artifact@v4
         with:
           name: InfiniteExpress-Android
           path: InfiniteExpress.apk
           if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Бесконечный экспресс</title>
+<style>
+*{
+ box-sizing:border-box;
+ -webkit-tap-highlight-color:transparent;
+ user-select:none;
+}
+body{
+ margin:0;
+ overflow:hidden;
+ background:#101827;
+ color:white;
+ font-family:Arial,sans-serif;
+ touch-action:none;
+}
+canvas{display:block}
+button{
+ border:none;
+ border-radius:14px;
+ padding:14px 20px;
+ background:#344762;
+ color:white;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+}
+button:active{transform:scale(.94)}
+button:disabled{opacity:.45}
+.gold{
+ background:linear-gradient(135deg,#ffcc49,#ff861d);
+ color:#342000;
+}
+.glass{
+ background:#101d32d9;
+ border:1px solid #ffffff30;
+ box-shadow:0 6px 25px #0004;
+ backdrop-filter:blur(12px);
+ border-radius:18px;
+}
+#hud{
+ position:fixed;
+ inset:0;
+ pointer-events:none;
+}
+#hud button{pointer-events:auto}
+#info{
+ position:absolute;
+ top:14px;
+ left:14px;
+ padding:13px 17px;
+ min-width:175px;
+}
+#place{
+ font-weight:bold;
+ font-size:16px;
+}
+#distance{
+ font-size:12px;
+ color:#b5c8e2;
+ margin-top:5px;
+}
+#track{
+ height:5px;
+ background:#ffffff30;
+ margin-top:9px;
+ border-radius:8px;
+ overflow:hidden;
+}
+#progress{
+ height:100%;
+ background:#ffbd34;
+}
+#tools{
+ position:absolute;
+ top:14px;
+ right:14px;
+ display:flex;
+ gap:7px;
+}
+#tools button{
+ padding:12px;
+ font-size:20px;
+}
+#bottom{
+ position:absolute;
+ left:50%;
+ bottom:18px;
+ transform:translateX(-50%);
+ padding:12px 17px;
+ text-align:center;
+ width:max-content;
+ max-width:93%;
+}
+#wagons{
+ display:flex;
+ gap:7px;
+ justify-content:center;
+ margin-top:9px;
+}
+#wagons button{
+ padding:10px 13px;
+ font-size:14px;
+}
+#marker{
+ position:fixed;
+ transform:translate(-50%,-100%);
+ white-space:nowrap;
+ font-size:13px;
+ padding:11px 15px;
+ box-shadow:0 5px 20px #0005;
+}
+#joystick{
+ position:absolute;
+ bottom:28px;
+ left:24px;
+ width:130px;
+ height:130px;
+ border-radius:50%;
+ background:#ffffff22;
+ border:2px solid #ffffff77;
+ pointer-events:auto;
+ display:none;
+}
+#stick{
+ position:absolute;
+ width:58px;
+ height:58px;
+ background:#ffffffcc;
+ border-radius:50%;
+ left:50%;
+ top:50%;
+ transform:translate(-50%,-50%);
+ box-shadow:0 5px 15px #0005;
+}
+#use{
+ position:absolute;
+ bottom:35px;
+ right:26px;
+ width:115px;
+ height:115px;
+ border-radius:50%;
+ border:4px solid #ffffff65;
+ display:none;
+ padding:6px;
+}
+#run{
+ position:absolute;
+ bottom:165px;
+ right:45px;
+ width:66px;
+ height:66px;
+ border-radius:50%;
+ padding:5px;
+ font-size:25px;
+ display:none;
+}
+#hint{
+ position:absolute;
+ left:50%;
+ bottom:24px;
+ transform:translateX(-50%);
+ padding:11px 17px;
+ text-align:center;
+ display:none;
+ max-width:45%;
+ font-size:14px;
+}
+.overlay{
+ position:fixed;
+ inset:0;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ background:#07112299;
+ backdrop-filter:blur(6px);
+ z-index:20;
+ padding:12px;
+}
+.panel{
+ width:430px;
+ max-width:100%;
+ max-height:94dvh;
+ overflow:auto;
+ touch-action:pan-y;
+ background:linear-gradient(145deg,#223d5b,#111d30);
+ border:1px solid #ffffff35;
+ border-radius:25px;
+ text-align:center;
+ padding:24px;
+ box-shadow:0 18px 70px #0008;
+}
+h1{
+ font-size:35px;
+ line-height:1.05;
+ margin:12px 0;
+}
+h2{margin:10px 0}
+p{
+ line-height:1.5;
+ color:#cedbea;
+ font-size:15px;
+}
+.yellow{color:#ffc54a}
+.small{
+ color:#aabed8;
+ font-size:12px;
+ line-height:1.6;
+}
+#play{
+ width:100%;
+ margin:14px 0;
+ padding:17px;
+}
+#puzzle,#pause{display:none}
+#board{
+ margin:15px auto;
+ max-width:315px;
+}
+.grid{
+ display:grid;
+ gap:7px;
+}
+.grid button{
+ aspect-ratio:1;
+ padding:0;
+ font-size:22px;
+ border-radius:12px;
+}
+.lit{
+ background:#ffc538;
+ color:#271800;
+ box-shadow:0 0 14px #ffaf3055;
+}
+.row{
+ display:flex;
+ gap:8px;
+ justify-content:center;
+ flex-wrap:wrap;
+ margin:12px 0;
+}
+#message{
+ color:#ffcb57;
+ min-height:23px;
+ font-size:14px;
+}
+#toast{
+ position:fixed;
+ left:50%;
+ top:100px;
+ transform:translateX(-50%);
+ padding:12px 20px;
+ text-align:center;
+ display:none;
+ z-index:15;
+ pointer-events:none;
+ width:max-content;
+ max-width:90%;
+}
+#history{
+ max-height:115px;
+ overflow:auto;
+ font-family:monospace;
+ line-height:1.8;
+}
+@media(max-height:500px){
+ #joystick{width:112px;height:112px;bottom:18px}
+ #use{width:95px;height:95px;bottom:23px}
+ #run{bottom:130px}
+ #bottom{bottom:8px;padding:9px 14px}
+ #info{padding:10px 13px}
+ #place{font-size:14px}
+ .panel{padding:17px}
+ h1{font-size:28px}
+}
+</style>
+</head>
+<body>
+
+<div id="hud">
+ <div id="info" class="glass">
+  <div id="place">Загрузка мира...</div>
+  <div id="distance">0 км</div>
+  <div id="track"><div id="progress"></div></div>
+ </div>
+
+ <div id="tools">
+  <button id="camera" class="glass">🎥</button>
+  <button id="exit" class="glass" style="display:none">↩</button>
+  <button id="pauseButton" class="glass">Ⅱ</button>
+ </div>
+
+ <button id="marker" class="gold">Вагон 1 ▼</button>
+
+ <div id="bottom" class="glass">
+  <b id="goal">Открой последний вагон</b>
+  <div id="wagons"></div>
+ </div>
+
+ <div id="joystick">
+  <div id="stick"></div>
+ </div>
+
+ <button id="use" class="gold">Открыть</button>
+ <button id="run" class="glass">🏃</button>
+ <div id="hint" class="glass">Подойди к двери</div>
+</div>
+
+<div id="toast" class="glass"></div>
+
+<div id="menu" class="overlay">
+ <div class="panel">
+  <div style="font-size:64px">🚂</div>
+  <div class="small" style="letter-spacing:4px">3D ПРИКЛЮЧЕНИЕ</div>
+  <h1>БЕСКОНЕЧНЫЙ<br><span class="yellow">ЭКСПРЕСС</span></h1>
+  <p>Тайна последнего вагона</p>
+  <p>Исследуй поезд, путешествуй по удивительным мирам и доберись до машиниста!</p>
+  <div class="small">
+   🌍 12 локаций · 🧩 5 головоломок<br>
+   🎥 Свободная камера · 🕹 Джойстик
+  </div>
+  <button id="play" class="gold">НАЧАТЬ ИГРУ</button>
+  <div id="saveInfo" class="small"></div>
+ </div>
+</div>
+
+<div id="puzzle" class="overlay">
+ <div class="panel">
+  <div id="levelName" class="small yellow"></div>
+  <h2 id="puzzleName"></h2>
+  <p id="description"></p>
+  <div id="board"></div>
+  <div id="message"></div>
+  <div class="row">
+   <button id="reset">Сбросить</button>
+   <button id="close">Закрыть</button>
+  </div>
+ </div>
+</div>
+
+<div id="pause" class="overlay">
+ <div class="panel">
+  <h2>⏸ Пауза</h2>
+  <p>Путешествие приостановлено</p>
+  <div class="row">
+   <button id="resume" class="gold">Продолжить</button>
+   <button id="graphics">Тени: вкл.</button>
+  </div>
+  <button id="restart">Начать заново</button>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
+
+const $=id=>document.getElementById(id);
+const show=(id,type="block")=>$(id).style.display=type;
+const hide=id=>show(id,"none");
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const random=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+let started=false;
+let paused=false;
+let inside=false;
+let puzzleOpen=false;
+let current=0;
+let completed=0;
+let biome=0;
+let timer=0;
+let duration=10;
+let distance=0;
+let mode=0;
+let yaw=.8;
+let pitch=.42;
+let interiorAngle=0;
+let running=false;
+let toastTimer=0;
+
+try{
+ completed=clamp(Number(localStorage.getItem("trainSave"))||0,0,5);
+}catch{}
+
+$("saveInfo").textContent=completed?
+ "Сохранение: "+completed+" из 5 вагонов":
+ "Рекомендуется повернуть телефон горизонтально";
+
+function save(){
+ try{
+  localStorage.setItem("trainSave",completed);
+ }catch{}
+}
+
+function toast(text){
+ $("toast").textContent=text;
+ show("toast");
+ toastTimer=3;
+}
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91d2ff);
+scene.fog=new THREE.Fog(0x91d2ff,28,105);
+
+const camera=new THREE.PerspectiveCamera(
+ 55,innerWidth/innerHeight,.05,220
+);
+
+const renderer=new THREE.WebGLRenderer({
+ antialias:true,
+ powerPreference:"high-performance"
+});
+
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+
+document.body.prepend(renderer.domElement);
+
+const ambient=new THREE.HemisphereLight(
+ 0xfff5e1,0x8795ae,1.7
+);
+scene.add(ambient);
+
+const sun=new THREE.DirectionalLight(0xffedca,2.6);
+sun.position.set(18,32,16);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+
+Object.assign(sun.shadow.camera,{
+ left:-24,right:24,
+ top:24,bottom:-24,
+ near:1,far:90
+});
+
+sun.shadow.normalBias=.04;
+scene.add(sun);
+
+const cube=new THREE.BoxGeometry();
+const sphere=new THREE.SphereGeometry(1,14,10);
+const cylinder=new THREE.CylinderGeometry(1,1,1,16);
+const coneGeometry=new THREE.ConeGeometry(1,1,8);
+const pyramidGeometry=new THREE.ConeGeometry(1,1,4);
+const materials=new Map();
+
+function material(color){
+ if(color?.isMaterial)return color;
+ if(!materials.has(color)){
+  materials.set(color,new THREE.MeshStandardMaterial({
+   color,
+   roughness:.69,
+   metalness:.08
+  }));
+ }
+ return materials.get(color);
+}
+
+function group(parent){
+ const g=new THREE.Group();
+ parent.add(g);
+ return g;
+}
+
+function mesh(parent,geo,color,x,y,z,w,h,d){
+ const m=new THREE.Mesh(geo,material(color));
+ m.position.set(x,y,z);
+ m.scale.set(w,h,d);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ return m;
+}
+
+function box(p,c,x,y,z,w,h,d){
+ return mesh(p,cube,c,x,y,z,w,h,d);
+}
+
+function ball(p,c,x,y,z,w,h,d){
+ return mesh(p,sphere,c,x,y,z,w,h,d);
+}
+
+function cyl(p,c,x,y,z,r,h){
+ return mesh(p,cylinder,c,x,y,z,r,h,r);
+}
+
+const glass=new THREE.MeshStandardMaterial({
+ color:0x8cd9ff,
+ roughness:.16,
+ metalness:.45
+});
+
+const lampMaterial=new THREE.MeshStandardMaterial({
+ color:0xffe39c,
+ emissive:0xffb446,
+ emissiveIntensity:1.5
+});
+
+const train=group(scene);
+const scenery=group(scene);
+const room=group(scene);
+
+room.visible=false;
+
+const cars=[];
+const wheels=[];
+const smoke=[];
+
+const ground=box(scene,0x7db750,0,-.24,0,220,.4,220);
+ground.castShadow=false;
+
+const ballast=box(scene,0x77736d,0,.01,0,3.6,.09,200);
+ballast.castShadow=false;
+
+for(let s of [-1,1]){
+ const rail=box(scene,0x969ba1,s*.78,.14,0,.12,.15,200);
+ rail.castShadow=false;
+}
+
+const dummy=new THREE.Object3D();
+const sleepers=new THREE.InstancedMesh(
+ cube,material(0x65462f),160
+);
+
+for(let i=0;i<160;i++){
+ dummy.position.set(0,.09,i*1.15-92);
+ dummy.scale.set(2.65,.1,.27);
+ dummy.updateMatrix();
+ sleepers.setMatrixAt(i,dummy.matrix);
+}
+
+scene.add(sleepers);
+
+function makeWheel(parent,x,z){
+ const g=group(parent);
+ g.position.set(x,.51,z);
+
+ const tire=cyl(g,0x202731,0,0,0,.4,.2);
+ tire.rotation.z=Math.PI/2;
+
+ const hub=cyl(g,0xb4b5aa,x>0?.12:-.12,0,0,.23,.05);
+ hub.rotation.z=Math.PI/2;
+
+ box(g,0xae4432,x>0?.16:-.16,0,0,.04,.58,.08);
+ wheels.push(g);
+}
+
+function chassis(parent){
+ box(parent,0x242b37,0,.8,0,2.25,.26,3.75);
+
+ for(let s of [-1,1]){
+  makeWheel(parent,s*1.04,-1.18);
+  makeWheel(parent,s*1.04,1.18);
+ }
+
+ box(parent,0x353945,0,.7,2,.3,.18,.7);
+}
+
+const carColors=[
+ 0x237ac4,
+ 0x8154bc,
+ 0x209b77,
+ 0xe99e29,
+ 0xb3343e
+];
+
+for(let i=0;i<5;i++){
+ const g=group(train);
+ g.position.z=9-i*4.2;
+ g.userData.index=i;
+ cars.push(g);
+
+ chassis(g);
+
+ box(g,carColors[i],0,1.78,0,2.17,1.9,3.75);
+ box(g,0xf5dfad,0,2.02,0,2.21,.76,3.77);
+
+ for(let side of [-1,1]){
+  for(let j=-1;j<=1;j++){
+   box(g,0x283c50,side*1.12,2.04,j*1.08,.055,.7,.89);
+   box(g,glass,side*1.16,2.04,j*1.08,.03,.57,.74);
+  }
+
+  box(g,0xf7cb72,side*1.1,1.28,0,.05,.11,3.75);
+ }
+
+ box(g,0x34445b,0,2.81,0,2.42,.26,3.98);
+ box(g,0x485e74,0,2.98,0,2.11,.16,3.85);
+
+ box(g,0x633a28,0,1.72,1.9,.83,1.64,.08);
+ box(g,glass,0,2.08,1.95,.59,.58,.04);
+
+ for(let side of [-1,1]){
+  ball(g,0xff3835,side*.84,1.17,1.94,.1,.1,.08);
+ }
+}
+
+const engine=group(train);
+engine.position.z=-12;
+chassis(engine);
+
+box(engine,0xc9352f,0,1,0,2.34,.39,4);
+
+const boiler=cyl(engine,0x205443,0,1.8,-.58,.85,2.9);
+boiler.rotation.x=Math.PI/2;
+
+for(let z of [-1.85,-.65,.48]){
+ const ring=cyl(engine,0xcfa953,0,1.8,z,.89,.11);
+ ring.rotation.x=Math.PI/2;
+}
+
+box(engine,0xc1332e,0,2.07,1,2.2,2.15,1.7);
+box(engine,0x253447,0,3.24,1,2.58,.23,2.05);
+
+for(let s of [-1,1]){
+ box(engine,glass,s*1.12,2.49,1,.05,.9,1.12);
+}
+
+cyl(engine,0x292f39,0,2.94,-1.35,.28,1);
+cyl(engine,0x202733,0,3.47,-1.35,.39,.24);
+cyl(engine,0xe2b94b,0,2.69,-.2,.29,.4);
+
+ball(engine,lampMaterial,0,1.86,-2.1,.31,.31,.15);
+
+for(let i=0;i<8;i++){
+ const s=ball(scene,0xffffff,0,0,0,.25,.25,.25);
+
+ s.material=new THREE.MeshStandardMaterial({
+  color:0xe7eaed,
+  transparent:true,
+  opacity:.7,
+  depthWrite:false
+ });
+
+ s.castShadow=false;
+ smoke.push(s);
+}
+
+const biomes=[
+ ["🏙 Современный город",0x98d4fa,0x76906a,"city"],
+ ["🌻 Летняя деревня",0x8ed5ff,0x87bc4e,"village"],
+ ["❄ Зимняя дорога",0xc4dced,0xe9f4ff,"snow"],
+ ["🌲 Сосновый лес",0x9bd3e4,0x467942,"forest"],
+ ["🌵 Пустыня",0xffdaa8,0xe8b96b,"desert"],
+ ["🏔 Альпы",0xb9e4ff,0x7fad60,"mountain"],
+ ["🍁 Осенний лес",0xf5d0ab,0xaa914a,"autumn"],
+ ["🌸 Япония",0xf7d9e9,0x95b86e,"sakura"],
+ ["🔺 Древний Египет",0xffd49e,0xe5b362,"egypt"],
+ ["🌃 Ночной город",0x182849,0x303c51,"night"],
+ ["🏰 Средневековье",0xbcd2e5,0x78975b,"castle"],
+ ["🪻 Лавандовые поля",0xe0c9fa,0x89b46b,"lavender"]
+];
+
+const snowGeometry=new THREE.BufferGeometry();
+const flakes=new Float32Array(600*3);
+
+for(let i=0;i<600;i++){
+ flakes[i*3]=random(-25,25);
+ flakes[i*3+1]=random(0,23);
+ flakes[i*3+2]=random(-40,40);
+}
+
+snowGeometry.setAttribute(
+ "position",new THREE.BufferAttribute(flakes,3)
+);
+
+const snow=new THREE.Points(
+ snowGeometry,
+ new THREE.PointsMaterial({
+  color:0xffffff,
+  size:.14,
+  transparent:true,
+  opacity:.9
+ })
+);
+
+scene.add(snow);
+
+const sceneryMaterial=new THREE.MeshStandardMaterial({
+ color:0xffffff,
+ roughness:.88
+});
+
+let batches=[];
+let targetSky=new THREE.Color();
+let targetGround=new THREE.Color();
+let night=false;
+
+function createBiome(index){
+ biome=index;
+ timer=0;
+
+ const [name,sky,land,type]=biomes[index];
+
+ $("place").textContent=name;
+
+ targetSky.set(sky);
+ targetGround.set(land);
+
+ night=type==="night";
+ snow.visible=type==="snow";
+
+ for(const b of batches){
+  scenery.remove(b);
+  b.dispose();
+ }
+
+ batches=[];
+
+ const data=new Map();
+
+ function put(geo,c,x,y,z,w,h,d,rotation=0){
+  if(!data.has(geo))data.set(geo,[]);
+
+  dummy.position.set(x,y,z);
+  dummy.scale.set(w,h,d);
+  dummy.rotation.set(0,rotation,0);
+  dummy.updateMatrix();
+
+  data.get(geo).push([
+   dummy.matrix.clone(),
+   new THREE.Color(c)
+  ]);
+ }
+
+ const B=(c,x,y,z,w,h,d)=>put(cube,c,x,y,z,w,h,d);
+ const C=(c,x,y,z,r,h)=>put(coneGeometry,c,x,y,z,r,h,r);
+ const S=(c,x,y,z,w,h,d)=>put(sphere,c,x,y,z,w,h,d);
+
+ function tree(x,z){
+  const h=random(2.6,5.8);
+
+  B(0x70462c,x,h*.3,z,.3,h*.63,.3);
+
+  if(["snow","forest","mountain"].includes(type)){
+   for(let k=0;k<3;k++){
+    C(
+     type==="snow"?0xe4f2fa:pick([0x1e5a3e,0x286c42,0x347747]),
+     x,h*(.51+k*.22),z,
+     h*(.33-k*.056),h*.65
+    );
+   }
+  }else{
+   const color=type==="autumn"?
+    pick([0xe67825,0xd64624,0xe5aa32]):
+    type==="sakura"?
+    pick([0xffa5cb,0xf3bfd6,0xe98ebc]):
+    pick([0x3b8e43,0x62ad46,0x3b8245]);
+
+   S(color,x,h*.8,z,h*.36,h*.39,h*.36);
+   S(color,x+.6,h*.7,z+.4,h*.25,h*.28,h*.25);
+  }
+ }
+
+ function house(x,z){
+  const h=random(2.5,3.9);
+
+  B(pick([0xf0d7aa,0xf3c680,0xe0eae6]),x,h/2,z,4,h,4);
+
+  put(
+   pyramidGeometry,
+   type==="snow"?0xf6faff:0xab4930,
+   x,h+.8,z,3.7,1.8,3.7,Math.PI/4
+  );
+
+  for(let a of [-1,1]){
+   B(0x447b9e,x-Math.sign(x)*2.03,h*.58,z+a,.08,.92,.98);
+  }
+
+  B(0x71422e,x,h+.7,z+1,.55,2,.55);
+ }
+
+ for(let side of [-1,1]){
+  for(let j=0;j<34;j++){
+   const z=-85+j*5+random(-1,1);
+   const x=side*random(7,17);
+
+   if(type==="city"||type==="night"){
+    const h=random(5,24);
+    const w=random(4,7);
+    const xx=side*random(13,22);
+
+    B(
+     pick([0x718299,0x8c9eb3,0xbfc6ce,0x546980]),
+     xx,h/2,z,w,h,4.7
+    );
+
+    B(0x4c6073,xx,h+.16,z,w+.25,.32,4.9);
+
+    for(let a=1;a<h-1;a+=2.3){
+     for(let k=-1;k<=1;k++){
+      B(
+       night?pick([0xffdc81,0xffecb0,0x87d3ff,0x3c506c]):0x355e7b,
+       xx-side*(w/2+.04),a+.7,z+k*1.25,.09,1,.84
+      );
+     }
+    }
+
+    if(j%2===0)tree(side*5.6,z);
+
+    if(j%3===0){
+     B(0x35404c,side*4.2,1.9,z,.12,3.8,.12);
+     B(0xffdc82,side*4.2,3.9,z,.55,.3,.55);
+    }
+
+   }else if(type==="desert"||type==="egypt"){
+
+    if(type==="egypt"&&j%5===0){
+     put(
+      pyramidGeometry,0xd8a454,
+      side*random(20,35),6,z,14,12,14,Math.PI/4
+     );
+    }else if(j%3===0){
+     B(0x448751,x,1.6,z,.49,3.2,.49);
+     B(0x448751,x+.48,1.6,z,1.15,.34,.36);
+     B(0x448751,x+.95,2,z,.34,1.15,.36);
+    }
+
+    S(0xdba564,side*random(22,40),-.8,z,11,4,8);
+
+   }else if(type==="castle"&&j%4===0){
+
+    const xx=side*15;
+
+    B(0x8b9195,xx,3,z,5,6,6);
+
+    for(let a of [-1,1]){
+     B(0xa4a8a8,xx+a*2.7,4,z,2.4,8,2.6);
+     C(0x405581,xx+a*2.7,9.5,z,2,3.6);
+    }
+
+    B(0x3b2a25,xx-side*2.56,1.8,z,.15,3.6,1.8);
+
+   }else if(type==="lavender"){
+
+    for(let a=0;a<7;a++){
+     S(
+      pick([0x8b56c1,0xaa78de,0x794ca5]),
+      side*(4.5+a*1.5),.3,z,.66,.56,2.65
+     );
+    }
+
+    if(j%6===0)tree(side*20,z);
+
+   }else if(
+    ["village","snow","sakura"].includes(type)&&j%4===0
+   ){
+    house(x,z);
+
+   }else{
+    tree(x,z);
+
+    if(["forest","autumn","snow","sakura"].includes(type)){
+     tree(side*random(18,30),z+2);
+    }
+   }
+
+   if(type==="mountain"&&j%3===0){
+    const xx=side*random(25,45);
+    const h=random(14,30);
+
+    C(0x78818c,xx,h/2-1,z,13,h);
+    C(0xf0f6ff,xx,h*.84-1,z,4.5,h*.34);
+   }
+
+   if(!["desert","egypt","city","night"].includes(type)){
+    for(let a=0;a<3;a++){
+     B(
+      type==="snow"?0xf1f8ff:0x62934b,
+      side*random(2.4,6),.13,z+a*.6,
+      .13,random(.15,.42),.13
+     );
+    }
+   }
+  }
+ }
+
+ for(const [geo,arr] of data){
+  const b=new THREE.InstancedMesh(
+   geo,sceneryMaterial,arr.length
+  );
+
+  arr.forEach(([m,c],i)=>{
+   b.setMatrixAt(i,m);
+   b.setColorAt(i,c);
+  });
+
+  b.castShadow=false;
+  b.receiveShadow=true;
+  b.frustumCulled=false;
+
+  scenery.add(b);
+  batches.push(b);
+ }
+
+ scenery.position.z=0;
+
+ if(started)toast(name);
+}
+
+createBiome(0);
+
+// Интерьер вагона
+
+box(room,0x654432,0,.72,0,5.7,.25,17);
+
+for(let i=0;i<17;i++){
+ box(
+  room,i%2?0x926849:0x9e7555,
+  0,.86,i-8,5.55,.06,.97
+ );
+}
+
+box(room,0x95354c,0,.92,0,1.78,.04,16.9);
+
+for(let s of [-1,1]){
+ box(room,0xe3b15c,s*.85,.95,0,.05,.02,16.8);
+
+ box(room,0x744a33,s*2.77,1.4,0,.18,1.04,17);
+ box(room,0xe2caa5,s*2.77,3.83,0,.18,.96,17);
+
+ for(let i=-4;i<=4;i++){
+  box(room,0x805a3c,s*2.74,2.65,i*2,.19,1.7,.19);
+ }
+
+ for(let z of [-3.8,-.5,2.8,5.5]){
+  box(room,0x283643,s*1.96,1.17,z,1.15,.45,1.48);
+  box(room,0x24606c,s*1.96,1.47,z,1.19,.28,1.53);
+  box(room,0x2b7076,s*2.48,1.95,z,.22,1.2,1.57);
+  box(room,0xe4bd81,s*2.6,2.04,z,.12,.08,1.51);
+ }
+}
+
+box(room,0xd4c5a8,0,4.3,0,5.7,.18,17);
+box(room,0x805237,0,2.6,-8.42,5.6,3.5,.18);
+
+box(room,0x362925,0,2.17,-8.28,1.96,2.69,.13);
+box(room,0x916b49,0,2.15,-8.16,1.66,2.5,.11);
+
+box(room,0x293b4c,0,2.37,-8.05,1.16,.98,.09);
+
+const lockLight=box(
+ room,0xe64130,0,2.37,-7.98,.79,.5,.05
+);
+
+for(let z of [-6,0,6]){
+ box(room,lampMaterial,0,4.13,z,.56,.08,1.85);
+
+ const light=new THREE.PointLight(0xffdb9c,7,7);
+ light.position.set(0,3.85,z);
+ room.add(light);
+}
+
+// Персонаж
+
+function createPerson(parent,isDriver=false){
+ const g=group(parent);
+ const skin=0xd7a17b;
+ const jacket=isDriver?0x253d56:0x285787;
+
+ box(g,jacket,0,1.19,0,.53,.64,.3);
+ ball(g,jacket,0,1.42,0,.31,.17,.18);
+
+ box(g,0x242c39,0,.89,0,.49,.18,.29);
+
+ cyl(g,skin,0,1.56,0,.11,.21);
+ ball(g,skin,0,1.8,0,.21,.26,.225);
+
+ ball(g,0x39271f,0,1.95,.025,.22,.15,.24);
+ ball(g,0x39271f,0,1.82,.13,.21,.19,.13);
+
+ for(let s of [-1,1]){
+  ball(g,skin,s*.21,1.8,0,.043,.07,.044);
+  ball(g,0x24211e,s*.082,1.83,-.21,.027,.022,.019);
+ }
+
+ box(g,skin,0,1.77,-.22,.067,.075,.047);
+
+ if(isDriver){
+  cyl(g,0x192e48,0,2.06,0,.27,.14);
+  box(g,0x182739,0,2,-.18,.4,.05,.24);
+ }else{
+  box(g,0x68402a,0,1.2,.21,.41,.5,.2);
+  box(g,0xa16a43,0,1.12,.32,.33,.23,.09);
+ }
+
+ g.arms=[];
+ g.legs=[];
+
+ for(let s of [-1,1]){
+  const a=group(g);
+  a.position.set(s*.34,1.45,0);
+
+  cyl(a,jacket,0,-.19,0,.105,.4);
+  cyl(a,jacket,0,-.48,-.035,.089,.3);
+  ball(a,skin,0,-.67,-.055,.09,.12,.09);
+
+  g.arms.push(a);
+
+  const l=group(g);
+  l.position.set(s*.135,.87,0);
+
+  box(l,0x35475e,0,-.2,0,.22,.44,.25);
+  box(l,0x293b52,0,-.59,0,.2,.4,.23);
+  box(l,0x292622,0,-.8,-.05,.22,.15,.35);
+
+  g.legs.push(l);
+ }
+
+ return g;
+}
+
+const player=createPerson(room);
+player.position.set(0,.96,5.5);
+
+const driver=createPerson(room,true);
+driver.position.set(0,.96,-6.5);
+driver.rotation.y=Math.PI;
+driver.visible=false;
+
+// Управление
+
+let joyX=0;
+let joyY=0;
+let joyPointer=null;
+let walkTime=0;
+
+const velocity=new THREE.Vector2();
+const keys={};
+
+function stopMovement(){
+ joyX=0;
+ joyY=0;
+ running=false;
+ velocity.set(0,0);
+
+ $("stick").style.transform="translate(-50%,-50%)";
+
+ for(const k in keys)keys[k]=false;
+}
+
+function moveJoystick(e){
+ const r=$("joystick").getBoundingClientRect();
+ const x=e.clientX-r.left-r.width/2;
+ const y=e.clientY-r.top-r.height/2;
+ const length=Math.max(1,Math.hypot(x,y)/42);
+
+ joyX=x/length/42;
+ joyY=y/length/42;
+
+ $("stick").style.transform=
+ `translate(calc(-50% + ${joyX*42}px),calc(-50% + ${joyY*42}px))`;
+}
+
+$("joystick").onpointerdown=e=>{
+ joyPointer=e.pointerId;
+ $("joystick").setPointerCapture(e.pointerId);
+ moveJoystick(e);
+};
+
+$("joystick").onpointermove=e=>{
+ if(e.pointerId===joyPointer)moveJoystick(e);
+};
+
+$("joystick").onpointerup=
+$("joystick").onpointercancel=e=>{
+ if(e.pointerId!==joyPointer)return;
+ joyPointer=null;
+ joyX=0;
+ joyY=0;
+ $("stick").style.transform="translate(-50%,-50%)";
+};
+
+$("run").onpointerdown=e=>{
+ $("run").setPointerCapture(e.pointerId);
+ running=true;
+};
+
+$("run").onpointerup=
+$("run").onpointercancel=()=>running=false;
+
+addEventListener("keydown",e=>{
+ keys[e.code]=true;
+
+ if(e.repeat||!started||paused||puzzleOpen)return;
+
+ if(e.code==="KeyE")interact();
+ if(e.code==="KeyC")changeCamera();
+ if(e.code==="Escape")pauseGame();
+});
+
+addEventListener("keyup",e=>keys[e.code]=false);
+addEventListener("blur",stopMovement);
+
+const raycaster=new THREE.Raycaster();
+const pointer=new THREE.Vector2();
+
+let dragging=false;
+let dragPointer=null;
+let lastX=0;
+let lastY=0;
+let moved=0;
+
+renderer.domElement.onpointerdown=e=>{
+ if(!started||paused||puzzleOpen)return;
+
+ dragging=true;
+ dragPointer=e.pointerId;
+ lastX=e.clientX;
+ lastY=e.clientY;
+ moved=0;
+
+ renderer.domElement.setPointerCapture(e.pointerId);
+};
+
+renderer.domElement.onpointermove=e=>{
+ if(!dragging||dragPointer!==e.pointerId)return;
+
+ const dx=e.clientX-lastX;
+ const dy=e.clientY-lastY;
+
+ lastX=e.clientX;
+ lastY=e.clientY;
+
+ moved+=Math.abs(dx)+Math.abs(dy);
+
+ if(inside){
+  interiorAngle=clamp(interiorAngle+dx*.005,-1.1,1.1);
+ }else{
+  if(moved>5)mode=2;
+  yaw-=dx*.006;
+  pitch=clamp(pitch+dy*.005,.15,1.25);
+ }
+};
+
+renderer.domElement.onpointerup=e=>{
+ if(!dragging||dragPointer!==e.pointerId)return;
+ dragging=false;
+
+ if(moved>8||inside)return;
+
+ pointer.set(
+  e.clientX/innerWidth*2-1,
+  1-e.clientY/innerHeight*2
+ );
+
+ raycaster.setFromCamera(pointer,camera);
+
+ const hit=raycaster.intersectObjects([...cars,engine],true)[0];
+
+ if(!hit)return;
+
+ let object=hit.object;
+
+ while(object.parent&&object.parent!==train){
+  object=object.parent;
+ }
+
+ const n=object===engine?5:object.userData.index;
+
+ if(n===completed)enterCar(n);
+ else toast(n<completed?"Этот вагон уже пройден":"Сначала открой предыдущий вагон");
+};
+
+renderer.domElement.onpointercancel=()=>dragging=false;
+
+function changeCamera(){
+ if(inside){
+  interiorAngle=0;
+  toast("Камера за персонажем");
+  return;
+ }
+
+ mode=(mode+1)%3;
+
+ if(mode===2){
+  yaw=.8;
+  pitch=.42;
+ }
+
+ toast([
+  "Вид от третьего лица",
+  "Встречная камера",
+  "Свободная камера"
+ ][mode]);
+}
+
+$("camera").onclick=changeCamera;
+
+function updateHUD(){
+ $("goal").textContent=completed===5?
+  "Доберись до машиниста":
+  "Вагон "+(completed+1)+" из 5";
+
+ $("wagons").innerHTML="";
+
+ for(let i=0;i<=5;i++){
+  const b=document.createElement("button");
+
+  b.textContent=i<completed?"✓":
+   i===5?"🚂":
+   i===completed?String(i+1):"🔒";
+
+  if(i===completed)b.className="gold";
+
+  if(i<completed){
+   b.style.background="#21845f";
+  }
+
+  b.onclick=()=>{
+   if(i===completed)enterCar(i);
+   else toast(i<completed?"Вагон пройден":"Вагон закрыт");
+  };
+
+  $("wagons").appendChild(b);
+ }
+
+ $("marker").textContent=completed===5?
+  "Машинист ▼":
+  "Вагон "+(completed+1)+" ▼";
+}
+
+updateHUD();
+
+function enterCar(n){
+ if(!started||paused||puzzleOpen||n!==completed)return;
+
+ current=n;
+ inside=true;
+
+ train.visible=false;
+ room.visible=true;
+
+ player.position.set(0,.96,5.5);
+ player.rotation.y=0;
+
+ interiorAngle=0;
+
+ driver.visible=n===5;
+ lockLight.visible=n!==5;
+
+ stopMovement();
+
+ smoke.forEach(s=>s.visible=false);
+
+ hide("bottom");
+ hide("marker");
+
+ show("joystick");
+ show("use");
+ show("run");
+ show("exit");
+ show("hint");
+
+ $("use").textContent=n===5?"Говорить":"Открыть";
+
+ toast(n===5?"Кабина машиниста":"Вагон №"+(n+1));
+}
+
+function leaveCar(){
+ inside=false;
+ train.visible=true;
+ room.visible=false;
+
+ smoke.forEach(s=>s.visible=true);
+
+ stopMovement();
+
+ show("bottom");
+ show("marker");
+
+ hide("joystick");
+ hide("use");
+ hide("run");
+ hide("exit");
+ hide("hint");
+
+ updateHUD();
+}
+
+$("exit").onclick=leaveCar;
+$("marker").onclick=()=>enterCar(completed);
+
+function nearDoor(){
+ return player.position.z<(current===5?-4.5:-5.7);
+}
+
+function interact(){
+ if(!inside||paused||puzzleOpen)return;
+
+ if(!nearDoor()){
+  toast("Подойди поближе");
+  return;
+ }
+
+ if(current===5)finish();
+ else openPuzzle();
+}
+
+$("use").onclick=interact;
+
+function updatePlayer(dt){
+ let x=joyX+
+  (keys.KeyD||keys.ArrowRight?1:0)-
+  (keys.KeyA||keys.ArrowLeft?1:0);
+
+ let z=joyY+
+  (keys.KeyS||keys.ArrowDown?1:0)-
+  (keys.KeyW||keys.ArrowUp?1:0);
+
+ const length=Math.max(1,Math.hypot(x,z));
+
+ x/=length;
+ z/=length;
+
+ const speed=running||keys.ShiftLeft?5.7:3.4;
+ const acceleration=1-Math.exp(-12*dt);
+
+ velocity.x+=(x*speed-velocity.x)*acceleration;
+ velocity.y+=(z*speed-velocity.y)*acceleration;
+
+ const p=player.position;
+
+ p.x=clamp(p.x+velocity.x*dt,-1.03,1.03);
+
+ p.z=clamp(
+  p.z+velocity.y*dt,
+  current===5?-5.4:-7.05,
+  6.1
+ );
+
+ const movement=velocity.length();
+
+ if(movement>.1){
+  walkTime+=dt*movement*3;
+
+  const target=Math.atan2(-velocity.x,-velocity.y);
+  const difference=target-player.rotation.y;
+
+  player.rotation.y+=Math.atan2(
+   Math.sin(difference),
+   Math.cos(difference)
+  )*acceleration;
+ }
+
+ const swing=Math.sin(walkTime)*Math.min(1,movement/3)*.64;
+
+ player.legs[0].rotation.x=swing;
+ player.legs[1].rotation.x=-swing;
+ player.arms[0].rotation.x=-swing*.84;
+ player.arms[1].rotation.x=swing*.84;
+
+ p.y=.96+Math.abs(Math.sin(walkTime))*Math.min(movement,1)*.045;
+
+ $("use").disabled=!nearDoor();
+
+ $("hint").textContent=nearDoor()?
+  (current===5?"Поговори с машинистом":"Открой панель двери"):
+  (current===5?"Иди к машинисту":"Иди к двери впереди");
+}
+
+// Головоломки
+
+const board=$("board");
+
+function message(text){
+ $("message").textContent=text;
+}
+
+function button(text,action,style=""){
+ const b=document.createElement("button");
+ b.textContent=text;
+ b.onclick=action;
+ b.className=style;
+ return b;
+}
+
+function grid(columns){
+ const d=document.createElement("div");
+ d.className="grid";
+ d.style.gridTemplateColumns=`repeat(${columns},1fr)`;
+ board.appendChild(d);
+ return d;
+}
+
+function title(name,description){
+ $("levelName").textContent="ВАГОН "+(current+1)+" / 5";
+ $("puzzleName").textContent=name;
+ $("description").textContent=description;
+}
+
+function openPuzzle(){
+ puzzleOpen=true;
+ stopMovement();
+
+ show("puzzle","flex");
+ show("reset","inline-block");
+ show("close","inline-block");
+
+ $("close").textContent="Закрыть";
+ $("close").onclick=closePuzzle;
+
+ loadPuzzle();
+}
+
+function closePuzzle(){
+ hide("puzzle");
+ puzzleOpen=false;
+ stopMovement();
+}
+
+function loadPuzzle(){
+ board.innerHTML="";
+ message("");
+
+ [
+  lightsPuzzle,
+  riverPuzzle,
+  codePuzzle,
+  towerPuzzle,
+  numberPuzzle
+ ][current]();
+}
+
+$("reset").onclick=loadPuzzle;
+$("close").onclick=closePuzzle;
+
+function solve(){
+ if(completed!==current)return;
+
+ completed++;
+ save();
+
+ board.innerHTML="<div style='font-size:70px'>🔓</div>";
+
+ $("puzzleName").textContent="Вагон пройден!";
+
+ $("description").textContent=completed===5?
+  "Все двери открыты! Теперь найди машиниста.":
+  "Механизм двери восстановлен. Следующий вагон доступен!";
+
+ message("Пройдено: "+completed+" из 5");
+
+ hide("reset");
+
+ $("close").textContent="Продолжить →";
+
+ $("close").onclick=()=>{
+  closePuzzle();
+  leaveCar();
+ };
+}
+
+// Вагон 1
+
+function lightsPuzzle(){
+ title(
+  "Электрический щит",
+  "Включи все 16 ламп. Нажатие переключает выбранную лампу и её соседей сверху, снизу, слева и справа."
+ );
+
+ const a=Array(16).fill(1);
+
+ function flip(i){
+  const x=i%4;
+  const y=Math.floor(i/4);
+
+  for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
+   const X=x+dx;
+   const Y=y+dy;
+
+   if(X>=0&&X<4&&Y>=0&&Y<4){
+    a[Y*4+X]^=1;
+   }
+  }
+ }
+
+ [0,2,4,7,8,11,13,15,10].forEach(flip);
+
+ let moves=0;
+ const d=grid(4);
+
+ function draw(){
+  d.innerHTML="";
+
+  a.forEach((cell,i)=>{
+   d.appendChild(button(
+    cell?"✦":"○",
+    ()=>{
+     flip(i);
+     moves++;
+     draw();
+
+     if(a.every(Boolean))solve();
+    },
+    cell?"lit":""
+   ));
+  });
+
+  message("Ходов: "+moves);
+ }
+
+ draw();
+}
+
+// Вагон 2
+
+function riverPuzzle(){
+ title(
+  "Опасная переправа",
+  "Перевези волка, козу и капусту на правый берег. Лодка вмещает тебя и один предмет. Нельзя оставлять волка с козой или козу с капустой без присмотра."
+ );
+
+ const names=["🧑 Ты","🐺 Волк","🐐 Коза","🥬 Капуста"];
+
+ let a=[0,0,0,0];
+ let moves=0;
+
+ function travel(i){
+  if(i&&a[i]!==a[0])return;
+
+  const b=a.slice();
+
+  b[0]^=1;
+
+  if(i)b[i]^=1;
+
+  if(
+   (b[1]===b[2]||b[2]===b[3])&&
+   b[2]!==b[0]
+  ){
+   message("Опасно! Кто-то останется без присмотра.");
+   return;
+  }
+
+  a=b;
+  moves++;
+
+  draw();
+  message("Переправ: "+moves);
+
+  if(a.every(Boolean))solve();
+ }
+
+ function draw(){
+  board.innerHTML="";
+
+  for(let side=0;side<2;side++){
+   const d=document.createElement("div");
+
+   d.className="glass";
+   d.style.padding="12px";
+   d.style.margin="8px";
+
+   const content=names.filter(
+    (n,i)=>a[i]===side
+   ).join(" · ")||"Пусто";
+
+   d.innerHTML=
+    `<b>${side?"Правый":"Левый"} берег</b><p>${content}</p>`;
+
+   board.appendChild(d);
+
+   if(side===0){
+    board.insertAdjacentHTML("beforeend","🌊 ⛵ 🌊");
+   }
+  }
+
+  const row=document.createElement("div");
+  row.className="row";
+
+  names.forEach((name,i)=>{
+   if(i===0||a[i]===a[0]){
+    row.appendChild(
+     button(i?name:"Плыть одному",()=>travel(i))
+    );
+   }
+  });
+
+  board.appendChild(row);
+ }
+
+ draw();
+}
+
+// Вагон 3
+
+function codePuzzle(){
+ title(
+  "Сейф проводника",
+  "Угадай код из четырёх разных цифр. Нажимай на цифры, чтобы менять их. 🟢 — цифра на своём месте. 🟡 — цифра есть, но стоит не там."
+ );
+
+ const pool=[0,1,2,3,4,5,6,7,8,9];
+ const secret=[];
+
+ for(let i=0;i<4;i++){
+  secret.push(
+   pool.splice(Math.floor(Math.random()*pool.length),1)[0]
+  );
+ }
+
+ const a=[0,1,2,3];
+
+ const row=document.createElement("div");
+ row.className="row";
+ board.appendChild(row);
+
+ a.forEach((n,i)=>{
+  const b=button(n,()=>{
+   a[i]=(a[i]+1)%10;
+   b.textContent=a[i];
+  });
+
+  b.style.fontSize="25px";
+  b.style.padding="15px";
+  b.style.width="56px";
+
+  row.appendChild(b);
+ });
+
+ const history=document.createElement("div");
+
+ history.id="history";
+
+ let attempts=0;
+
+ board.appendChild(button("Проверить",()=>{
+  if(new Set(a).size!==4){
+   message("Цифры не должны повторяться");
+   return;
+  }
+
+  const exact=a.filter(
+   (n,i)=>n===secret[i]
+  ).length;
+
+  const partial=a.filter(
+   n=>secret.includes(n)
+  ).length-exact;
+
+  attempts++;
+
+  history.insertAdjacentHTML(
+   "afterbegin",
+   `<div>${a.join(" ")} &nbsp; 🟢 ${exact} &nbsp; 🟡 ${partial}</div>`
+  );
+
+  message("Попытка №"+attempts);
+
+  if(exact===4)solve();
+
+ },"gold"));
+
+ board.appendChild(history);
+}
+
+// Вагон 4
+
+function towerPuzzle(){
+ title(
+  "Башни механика",
+  "Перенеси пять дисков на правую стойку. Сначала нажми на стойку, откуда взять диск, затем на стойку, куда его поставить. Большой диск нельзя класть на маленький."
+ );
+
+ const piles=[[5,4,3,2,1],[],[]];
+
+ let selected=-1;
+ let moves=0;
+
+ function draw(){
+  board.innerHTML="";
+
+  const row=document.createElement("div");
+  row.className="row";
+
+  piles.forEach((pile,i)=>{
+   const b=button("",()=>{
+    if(selected<0){
+     if(pile.length)selected=i;
+    }else if(selected===i){
+     selected=-1;
+    }else{
+     const source=piles[selected];
+     const n=source[source.length-1];
+
+     if(pile.length&&pile[pile.length-1]<n){
+      message("Большой диск нельзя положить на маленький");
+      return;
+     }
+
+     pile.push(source.pop());
+     selected=-1;
+     moves++;
+    }
+
+    draw();
+
+    if(piles[2].length===5)solve();
+   });
+
+   Object.assign(b.style,{
+    width:"30%",
+    height:"155px",
+    display:"flex",
+    flexDirection:"column-reverse",
+    alignItems:"center",
+    padding:"6px 1px",
+    borderBottom:"5px solid #ae8058"
+   });
+
+   if(selected===i)b.style.background="#93702a";
+
+   pile.forEach(n=>{
+    const disk=document.createElement("div");
+
+    Object.assign(disk.style,{
+     height:"21px",
+     width:(23+n*15)+"%",
+     borderRadius:"6px",
+     margin:"2px",
+     color:"#172235",
+     fontSize:"14px",
+     background:[
+      "",
+      "#ffdb56",
+      "#6edbae",
+      "#63b4ff",
+      "#ca93ff",
+      "#ff7878"
+     ][n]
+    });
+
+    disk.textContent=n;
+    b.appendChild(disk);
+   });
+
+   row.appendChild(b);
+  });
+
+  board.appendChild(row);
+
+  message("Ходов: "+moves+" · Минимум: 31");
+ }
+
+ draw();
+}
+
+// Вагон 5
+
+function numberPuzzle(){
+ title(
+  "Последний шифр",
+  "Заполни таблицу цифрами от 1 до 5. Каждая цифра должна встречаться один раз в каждой строке и каждом столбце. Нажимай на клетки, чтобы менять числа."
+ );
+
+ const solution=[
+  1,3,5,2,4,
+  3,5,2,4,1,
+  5,2,4,1,3,
+  2,4,1,3,5,
+  4,1,3,5,2
+ ];
+
+ const fixed=[0,3,6,9,10,12,16,18,22,24];
+
+ const a=solution.map(
+  (n,i)=>fixed.includes(i)?n:0
+ );
+
+ const d=grid(5);
+
+ function draw(){
+  d.innerHTML="";
+
+  a.forEach((n,i)=>{
+   const b=button(n||"·",()=>{
+    a[i]=(a[i]+1)%6;
+    draw();
+   });
+
+   if(fixed.includes(i)){
+    b.disabled=true;
+    b.className="lit";
+    b.style.opacity="1";
+   }
+
+   d.appendChild(b);
+  });
+ }
+
+ draw();
+
+ const verify=button("Проверить шифр",()=>{
+  if(a.includes(0)){
+   message("Остались пустые клетки");
+   return;
+  }
+
+  for(let i=0;i<5;i++){
+   const row=a.slice(i*5,i*5+5);
+
+   const column=[0,1,2,3,4].map(
+    j=>a[j*5+i]
+   );
+
+   if(
+    new Set(row).size<5||
+    new Set(column).size<5
+   ){
+    message("В строках или столбцах есть повторения");
+    return;
+   }
+  }
+
+  solve();
+ },"gold");
+
+ verify.style.marginTop="15px";
+
+ board.appendChild(verify);
+}
+
+// Финал
+
+function finish(){
+ puzzleOpen=true;
+ stopMovement();
+
+ show("puzzle","flex");
+
+ $("levelName").textContent="ПУТЕШЕСТВИЕ ЗАВЕРШЕНО";
+
+ $("puzzleName").textContent="Ты нашёл машиниста!";
+
+ $("description").textContent=
+ "Машинист: «Я знал, что ты справишься! Ты разгадал все тайны моего поезда. Теперь путешествие может продолжаться вечно!»";
+
+ board.innerHTML=`
+  <div style="font-size:72px">🏆</div>
+  <h2 class="yellow">5 / 5 вагонов</h2>
+  <p>Пройдено ${(distance/1000).toFixed(2)} км</p>
+ `;
+
+ message("Все головоломки решены!");
+
+ hide("reset");
+
+ $("close").textContent="Продолжить путешествие";
+
+ $("close").onclick=()=>{
+  closePuzzle();
+  leaveCar();
+ };
+}
+
+// Настройки и пауза
+
+function pauseGame(){
+ if(!started||puzzleOpen)return;
+
+ paused=true;
+ stopMovement();
+
+ show("pause","flex");
+}
+
+$("pauseButton").onclick=pauseGame;
+
+$("resume").onclick=()=>{
+ paused=false;
+ hide("pause");
+};
+
+$("graphics").onclick=()=>{
+ renderer.shadowMap.enabled=!renderer.shadowMap.enabled;
+
+ $("graphics").textContent=
+  "Тени: "+(renderer.shadowMap.enabled?"вкл.":"выкл.");
+
+ scene.traverse(o=>{
+  if(o.material)o.material.needsUpdate=true;
+ });
+};
+
+$("restart").onclick=()=>{
+ if(!confirm("Удалить сохранение и начать заново?"))return;
+
+ completed=0;
+ save();
+
+ location.reload();
+};
+
+$("play").onclick=()=>{
+ started=true;
+
+ hide("menu");
+
+ updateHUD();
+
+ toast("Нажми на доступный вагон");
+
+ if(document.documentElement.requestFullscreen){
+  document.documentElement.requestFullscreen().catch(()=>{});
+ }
+};
+
+// Камера
+
+function updateCamera(){
+ const aspect=innerWidth/innerHeight;
+
+ if(inside){
+  const p=player.position;
+
+  camera.position.set(
+   clamp(p.x+Math.sin(interiorAngle)*2.5,-2.35,2.35),
+   3.04,
+   Math.min(8.05,p.z+Math.cos(interiorAngle)*3.25)
+  );
+
+  camera.lookAt(
+   p.x,
+   2.25,
+   p.z-1.4
+  );
+
+  return;
+ }
+
+ const portrait=aspect<.85;
+
+ const r=portrait?
+  Math.max(30,16/aspect):
+  Math.max(24,25/aspect);
+
+ if(mode===0){
+  camera.position.set(
+   portrait?8:16,
+   portrait?15:10,
+   portrait?r:r*.75
+  );
+ }else if(mode===1){
+  camera.position.set(
+   portrait?6:10,
+   portrait?8:6,
+   -r-5
+  );
+ }else{
+  camera.position.set(
+   Math.sin(yaw)*Math.cos(pitch)*r,
+   Math.sin(pitch)*r+1,
+   Math.cos(yaw)*Math.cos(pitch)*r
+  );
+ }
+
+ camera.lookAt(0,1.4,-1);
+ camera.updateMatrixWorld();
+
+ const target=completed===5?engine:cars[completed];
+
+ const position=new THREE.Vector3(0,3.75,0);
+
+ target.localToWorld(position);
+ position.project(camera);
+
+ $("marker").style.left=
+  clamp(
+   (position.x*.5+.5)*innerWidth,
+   75,
+   innerWidth-75
+  )+"px";
+
+ $("marker").style.top=
+  clamp(
+   (-position.y*.5+.5)*innerHeight,
+   120,
+   innerHeight-120
+  )+"px";
+}
+
+// Основной игровой цикл
+
+let lastTime=performance.now();
+let travel=0;
+let gameTime=0;
+
+function frame(now){
+ requestAnimationFrame(frame);
+
+ const dt=Math.min(.05,(now-lastTime)/1000);
+
+ lastTime=now;
+
+ if(!paused){
+  const speed=started?12:4;
+
+  gameTime+=dt;
+
+  if(started){
+   distance+=speed*dt;
+   timer+=dt;
+
+   if(timer>=duration){
+    duration=Math.floor(random(10,61));
+    createBiome((biome+1)%biomes.length);
+   }
+  }
+
+  const smooth=1-Math.exp(-dt*2.5);
+
+  scene.background.lerp(targetSky,smooth);
+  scene.fog.color.copy(scene.background);
+
+  ground.material.color.lerp(targetGround,smooth);
+
+  sun.intensity+=((night?.5:2.6)-sun.intensity)*smooth;
+
+  ambient.intensity+=((night?.7:1.7)-ambient.intensity)*smooth;
+
+  travel+=dt*speed;
+
+  sleepers.position.z=travel%1.15;
+
+  scenery.position.z+=dt*speed;
+
+  if(scenery.position.z>=5){
+   const dz=scenery.position.z;
+
+   for(const b of batches){
+    for(let i=0;i<b.count;i++){
+     b.getMatrixAt(i,dummy.matrix);
+
+     dummy.matrix.elements[14]+=dz;
+
+     if(dummy.matrix.elements[14]>85){
+      dummy.matrix.elements[14]-=170;
+     }
+
+     b.setMatrixAt(i,dummy.matrix);
+    }
+
+    b.instanceMatrix.needsUpdate=true;
+   }
+
+   scenery.position.z=0;
+  }
+
+  wheels.forEach(w=>{
+   w.rotation.x-=dt*speed/.4;
+  });
+
+  train.position.y=Math.sin(travel*2)*.018;
+  train.rotation.z=Math.sin(travel*.45)*.003;
+
+  smoke.forEach((s,i)=>{
+   const t=(gameTime*.48+i/smoke.length)%1;
+
+   s.position.set(
+    Math.sin(t*8)*.3,
+    3.6+t*3.8,
+    -13.35+t*5
+   );
+
+   s.scale.setScalar(.22+t*.9);
+   s.material.opacity=(1-t)*.58;
+  });
+
+  if(snow.visible){
+   for(let i=0;i<600;i++){
+    flakes[i*3+1]-=dt*2;
+    flakes[i*3+2]+=dt*speed;
+
+    if(flakes[i*3+1]<0){
+     flakes[i*3+1]=23;
+    }
+
+    if(flakes[i*3+2]>40){
+     flakes[i*3+2]=-40;
+    }
+   }
+
+   snowGeometry.attributes.position.needsUpdate=true;
+  }
+
+  if(inside&&!puzzleOpen){
+   updatePlayer(dt);
+  }
+
+  if(toastTimer>0){
+   toastTimer-=dt;
+
+   if(toastTimer<=0)hide("toast");
+  }
+
+  $("distance").textContent=
+   (distance/1000).toFixed(2)+" км · "+
+   Math.max(0,Math.ceil(duration-timer))+" сек.";
+
+  $("progress").style.width=
+   Math.max(0,100*(1-timer/duration))+"%";
+
+  updateCamera();
+ }
+
+ renderer.render(scene,camera);
+}
+
+addEventListener("resize",()=>{
+ renderer.setSize(innerWidth,innerHeight);
+
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+});
+
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>

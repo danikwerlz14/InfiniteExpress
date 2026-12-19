@@ -1,0 +1,88 @@
+name: Build Infinite Express APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download game
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare game
+        run: |
+          mkdir game
+          cd game
+          npm init -y
+
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 three@0.169.0
+
+          mkdir -p www
+
+          cp ../index.html www/index.html
+          cp node_modules/three/build/three.module.js www/
+
+          sed -i 's|https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js|./three.module.js|g' www/index.html
+
+          npx cap init "Бесконечный экспресс" com.game.infiniteexpress --web-dir www
+
+          npx cap add android
+          npx cap sync android
+
+      - name: Landscape mode
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("game/android/app/src/main/AndroidManifest.xml")
+          text = p.read_text()
+
+          text = re.sub(
+              r'<activity\b',
+              '<activity android:screenOrientation="sensorLandscape"',
+              text,
+              count=1
+          )
+
+          p.write_text(text)
+          PY
+
+      - name: Build APK
+        run: |
+          cd game/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare APK
+        run: |
+          cp game/android/app/build/outputs/apk/debug/app-debug.apk InfiniteExpress.apk
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: InfiniteExpress-Android
+          path: InfiniteExpress.apk
+          if-no-files-found: error
